@@ -93,7 +93,7 @@ function Home({ state, onStart, onProfile }: {
         <h3>Profil</h3>
         {state.profile
           ? <ProfileSummary profile={state.profile} onEdit={onProfile} />
-          : <button className="ghost" onClick={onProfile}>Opret profil: niveau, mål, krop og skader</button>}
+          : <button className="ghost" onClick={onProfile}>Opret profil: krop og ømme områder</button>}
       </section>
 
       <section>
@@ -141,9 +141,9 @@ function Changes({ list }: { list: string[] }) {
   if (!list.length) return null
   return (
     <div className="note">
-      <strong>Tilpasset dine skader og ømme områder:</strong>
+      <strong>Tilpasset dine ømme områder:</strong>
       <ul>{list.map((c) => <li key={c}>{c}</li>)}</ul>
-      Stop ved smerte, og få en fysioterapeut til at vurdere, hvad du må.
+      Stop ved smerte.
     </div>
   )
 }

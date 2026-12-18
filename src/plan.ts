@@ -1,23 +1,16 @@
 import { EXERCISES, PLAN, type Active, type GroupId, type Planned, type SetLog } from './store'
 
-export type Level = 'beginner' | 'intermediate' | 'experienced'
-export type Goal = 'muscle' | 'strength' | 'endurance'
 export type Build = 'slim' | 'medium' | 'broad'
 export type Side = 'left' | 'right' | 'both'
 export type Profile = {
-  level: Level
-  goal: Goal
   heightCm: number
   weightKg: number
   build: Build
-  injuries: string[]
-  mild?: string[] // injuries that only hurt under heavy load
+  injuries: string[] // areas that hurt under load
   sides?: Record<string, Side> // for paired joints; missing means both sides
   weightLog: { date: number; kg: number }[]
 }
 
-export const LEVEL_NAME: Record<Level, string> = { beginner: 'Begynder', intermediate: 'Øvet', experienced: 'Erfaren' }
-export const GOAL_NAME: Record<Goal, string> = { muscle: 'Muskelmasse', strength: 'Styrke', endurance: 'Udholdenhed' }
 export const BUILD_NAME: Record<Build, string> = { slim: 'Slank', medium: 'Mellem', broad: 'Bred' }
 export const INJURY_NAME: Record<string, string> = {
   skulder: 'Skulder', albue: 'Albue', haandled: 'Håndled', nakke: 'Nakke',
@@ -87,13 +80,14 @@ const SUBS: Record<string, string[]> = {
   Standing_Dumbbell_Press: ['Dumbbell_Shrug'],
   'Bent_Over_Two-Dumbbell_Row': ['One-Arm_Dumbbell_Row'],
 }
-// Easier variants for beginners
+// Easier variants, since the plan is for beginners
 const EASIER: Record<string, string> = { 'Decline_Push-Up': 'Incline_Push-Up' }
 
-const SETS: Record<Level, number> = { beginner: 2, intermediate: 3, experienced: 4 }
-const REPS: Record<Goal, string> = { muscle: '8-12', strength: '5-8', endurance: '15-20' }
-const HOLD: Record<Level, string> = { beginner: '20-30 sek', intermediate: '30-45 sek', experienced: '45-60 sek' }
-export const REST: Record<Goal, string> = { muscle: '60-90 sek', strength: '2-3 min', endurance: '30-45 sek' }
+// Everyone starts as a beginner: few sets, moderate reps, light weights
+const SETS = 2
+const HOLD = '20-30 sek'
+const DUMBBELL_REPS = '10-15'
+export const REST = '60-90 sek'
 
 export type DayPlan = {
   strength: Planned[]
@@ -122,96 +116,64 @@ const joints = (js: string[]) =>
 
 // For one-arm or one-leg exercises: if every sore joint is on the same side, train
 // the healthy side normally and only adjust the sore side
-function oneSided(id: string, p: Profile, severe: string[]): Planned['light'] | null {
+function oneSided(id: string, injuries: string[]): string | null {
   const limb = UNILATERAL[id]
-  const ache = loads(id, p.injuries)
+  const ache = loads(id, injuries)
   if (!limb || !ache.length) return null
-  const sides = new Set(ache.map((j) => ((limb === 'arm' ? ARM : LEG).includes(j) ? p.sides?.[j] ?? 'both' : 'both')))
+  const sides = new Set(ache.map((j) => ((limb === 'arm' ? ARM : LEG).includes(j) ? sidesOf[j] ?? 'both' : 'both')))
   if (sides.size !== 1 || sides.has('both')) return null
   const sore = [...sides][0] as 'left' | 'right'
-  const ok = sore === 'left' ? 'højre' : 'venstre'
+  const ok = sore === 'left' ? 'Højre' : 'Venstre'
   const part = limb === 'arm' ? 'arm' : 'ben'
-  return ache.some((j) => severe.includes(j))
-    ? `Kun ${ok} ${part}: spring ${SIDE_NAME[sore].toLowerCase()} side over (${joints(ache)}).`
-    : `${SIDE_NAME[sore]} ${part}: let belastning (${joints(ache)}). ${ok[0].toUpperCase() + ok.slice(1)} ${part}: normal.`
+  return `${SIDE_NAME[sore]} ${part}: let belastning (${joints(ache)}). ${ok} ${part}: normal.`
 }
 
-function dose(id: string, base: string, p: Profile): string {
-  if (/^\d+(-\d+)? sek/.test(base)) return HOLD[p.level]
-  // Rep ranges by goal only make sense where load can be adjusted (dumbbells)
+function dose(id: string, base: string): string {
+  if (/^\d+(-\d+)? sek/.test(base)) return HOLD
+  // Dumbbell work: a range that suits light weights
   if (EXERCISES[id].equipment !== 'dumbbell' || !/^\d/.test(base) || / x /.test(base)) return base
-  const suffix = base.replace(/^[\d-]+/, '') // e.g. " pr. arm"
-  return REPS[p.goal] + suffix
+  return DUMBBELL_REPS + base.replace(/^[\d-]+/, '')
 }
 
 export function resolveDay(group: GroupId, p: Profile | null): DayPlan {
   const base = PLAN[group]
-  if (!p) return { strength: base.strength, stretch: base.stretch, sets: 3, rest: null, changes: [] }
-
   const changes: string[] = []
-  sidesOf = p.sides ?? {}
-  const mild = p.mild ?? []
-  const severe = p.injuries.filter((j) => !mild.includes(j))
+  const injuries = p?.injuries ?? []
+  sidesOf = p?.sides ?? {}
   const used = new Set<string>()
+  const taken = (x: string) => used.has(x) || base.strength.some((b) => b.id === x)
   const strength: Planned[] = []
+
   for (const item of base.strength) {
     let id = item.id
-    const taken = (x: string) => used.has(x) || base.strength.some((b) => b.id === x)
-    if (p.level === 'beginner' && EASIER[id] && !taken(EASIER[id])) id = EASIER[id]
-    const side = oneSided(id, p, severe)
-    if (side) {
-      changes.push(`${EXERCISES[id].nameDa}: ${side}`)
-      used.add(id)
-      strength.push({ id, dose: dose(id, item.dose, p), light: side })
-      continue
-    }
-    const hurt = loads(id, severe)
-    if (hurt.length) {
-      const sub = (SUBS[id] ?? []).find((s) => !loads(s, severe).length && !used.has(s) && !base.strength.some((b) => b.id === s))
-      if (sub) {
-        changes.push(`${EXERCISES[id].nameDa} → ${EXERCISES[sub].nameDa} (${joints(hurt)})`)
-        id = sub
-      } else {
-        changes.push(`${EXERCISES[id].nameDa} sprunget over (${joints(hurt)})`)
-        continue
-      }
-    }
-    let ache = loads(id, p.injuries)
+    if (EASIER[id] && !taken(EASIER[id])) id = EASIER[id]
     let light: string | undefined
-    if (ache.length) {
-      // Only hurts under heavy load: keep the exercise, but lighter
-      // Prefer a lighter variant, else a gentler substitute, else keep it with light load
-      // (only when the movement itself loads the area, not just the grip on a dumbbell)
-      const direct = (STRESS[id] ?? []).some((j) => p.injuries.includes(j))
-      const lighter = direct ? [LIGHTER[id], ...(SUBS[id] ?? [])].find((x) => x && !taken(x) && !loads(x, severe).length) : undefined
-      if (lighter) {
-        changes.push(`${EXERCISES[id].nameDa} → ${EXERCISES[lighter].nameDa}, lettere (${joints(ache)})`)
-        id = lighter
-        ache = loads(id, p.injuries)
-      } else {
-        changes.push(`${EXERCISES[id].nameDa}: let belastning (${joints(ache)})`)
-      }
+    const side = oneSided(id, injuries)
+    if (side) {
+      light = side
+      changes.push(`${EXERCISES[id].nameDa}: ${side}`)
+    } else if (loads(id, injuries).length) {
+      // Sore area: use a lighter variant or gentler exercise if the movement itself loads it
+      const direct = (STRESS[id] ?? []).some((j) => injuries.includes(j))
+      const lighter = direct ? [LIGHTER[id], ...(SUBS[id] ?? [])].find((x) => x && !taken(x)) : undefined
+      const before = id
+      if (lighter) id = lighter
+      const ache = loads(id, injuries)
+      changes.push(lighter
+        ? `${EXERCISES[before].nameDa} → ${EXERCISES[id].nameDa} (${joints(loads(before, injuries))})`
+        : `${EXERCISES[id].nameDa}: let belastning (${joints(ache)})`)
       if (ache.length) light = `Let belastning for ${joints(ache)}. Stop hvis det gør ondt.`
     }
     if (used.has(id)) continue // never list the same exercise twice
     used.add(id)
-    let d = dose(id, id === item.id ? item.dose : EXERCISES[id].dose, p)
-    if (light && EXERCISES[id].equipment === 'dumbbell' && /^\d/.test(d)) d = d.replace(/^[\d-]+/, '15-20')
-    strength.push({ id, dose: d, ...(light ? { light } : {}) })
+    strength.push({ id, dose: dose(id, id === item.id ? item.dose : EXERCISES[id].dose), ...(light ? { light } : {}) })
   }
-  // Stretching is light, so only areas that always hurt remove a stretch
-  const stretch: Planned[] = []
-  for (const s of base.stretch) {
-    const side = oneSided(s.id, p, severe)
-    if (side) {
-      stretch.push({ ...s, light: side })
-      continue
-    }
-    const hurt = loads(s.id, severe)
-    if (hurt.length) changes.push(`${EXERCISES[s.id].nameDa} sprunget over (${joints(hurt)})`)
-    else stretch.push(s)
-  }
-  return { strength, stretch, sets: SETS[p.level], rest: REST[p.goal], changes }
+  // Stretches are gentle, so they stay; one-sided ones get a note
+  const stretch = base.stretch.map((s) => {
+    const side = oneSided(s.id, injuries)
+    return side ? { ...s, light: side } : s
+  })
+  return { strength, stretch, sets: SETS, rest: p ? REST : null, changes }
 }
 
 export function newActive(group: GroupId, p: Profile | null): Active {
