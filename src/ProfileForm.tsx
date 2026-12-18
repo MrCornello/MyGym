@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
-  BUILD_NAME, GOAL_NAME, INJURY_NAME, LEVEL_NAME,
-  type Build, type Goal, type Level, type Profile,
+  BUILD_NAME, GOAL_NAME, INJURY_NAME, LEVEL_NAME, PAIRED, SIDE_NAME,
+  type Build, type Goal, type Level, type Profile, type Side,
 } from './plan'
 
 function Choice<T extends string>({ value, options, onChange }: {
@@ -26,6 +26,7 @@ export function ProfileForm({ initial, onSave, onCancel }: {
   const [weight, setWeight] = useState(String(initial?.weightKg ?? ''))
   const [injuries, setInjuries] = useState<string[]>(initial?.injuries ?? [])
   const [mild, setMild] = useState<string[]>(initial?.mild ?? [])
+  const [sides, setSides] = useState<Record<string, Side>>(initial?.sides ?? {})
 
   const h = Number(height.replace(',', '.'))
   const w = Number(weight.replace(',', '.'))
@@ -36,6 +37,7 @@ export function ProfileForm({ initial, onSave, onCancel }: {
     const last = log[log.length - 1]
     onSave({
       level, goal, build, heightCm: h, weightKg: w, injuries, mild: mild.filter((m) => injuries.includes(m)),
+      sides: Object.fromEntries(Object.entries(sides).filter(([k, v]) => injuries.includes(k) && v !== 'both')),
       weightLog: last?.kg === w ? log : [...log, { date: Date.now(), kg: w }],
     })
   }
@@ -79,7 +81,15 @@ export function ProfileForm({ initial, onSave, onCancel }: {
         </div>
         {injuries.map((k) => (
           <div key={k} className="severity">
-            <span>{INJURY_NAME[k]} gør ondt:</span>
+            <span>{INJURY_NAME[k]}</span>
+            {PAIRED.includes(k) && (
+              <div className="seg">
+                {(['left', 'right', 'both'] as Side[]).map((sd) => (
+                  <button key={sd} type="button" className={(sides[k] ?? 'both') === sd ? 'on' : ''}
+                    onClick={() => setSides({ ...sides, [k]: sd })}>{SIDE_NAME[sd]}</button>
+                ))}
+              </div>
+            )}
             <div className="seg">
               <button type="button" className={mild.includes(k) ? 'on' : ''} onClick={() => setMild([...mild.filter((x) => x !== k), k])}>Kun ved tung belastning</button>
               <button type="button" className={!mild.includes(k) ? 'on' : ''} onClick={() => setMild(mild.filter((x) => x !== k))}>Altid</button>
@@ -117,7 +127,11 @@ export function ProfileSummary({ profile: p, onEdit }: { profile: Profile; onEdi
       )}
       <p className="muted small">
         Skader: {p.injuries.length
-          ? p.injuries.map((i) => INJURY_NAME[i] + ((p.mild ?? []).includes(i) ? ' (kun tung belastning)' : '')).join(', ')
+          ? p.injuries.map((i) => {
+              const sd = p.sides?.[i]
+              return (sd && sd !== 'both' ? SIDE_NAME[sd].toLowerCase() + ' ' : '') + INJURY_NAME[i].toLowerCase()
+                + ((p.mild ?? []).includes(i) ? ' (kun tung belastning)' : '')
+            }).join(', ')
           : 'ingen'}
       </p>
       <button className="link" onClick={onEdit}>Rediger profil</button>

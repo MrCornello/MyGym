@@ -3,6 +3,7 @@ import { EXERCISES, PLAN, type Active, type GroupId, type Planned, type SetLog }
 export type Level = 'beginner' | 'intermediate' | 'experienced'
 export type Goal = 'muscle' | 'strength' | 'endurance'
 export type Build = 'slim' | 'medium' | 'broad'
+export type Side = 'left' | 'right' | 'both'
 export type Profile = {
   level: Level
   goal: Goal
@@ -11,6 +12,7 @@ export type Profile = {
   build: Build
   injuries: string[]
   mild?: string[] // injuries that only hurt under heavy load
+  sides?: Record<string, Side> // for paired joints; missing means both sides
   weightLog: { date: number; kg: number }[]
 }
 
@@ -20,6 +22,16 @@ export const BUILD_NAME: Record<Build, string> = { slim: 'Slank', medium: 'Melle
 export const INJURY_NAME: Record<string, string> = {
   skulder: 'Skulder', albue: 'Albue', haandled: 'Håndled', nakke: 'Nakke',
   laend: 'Lænd', hofte: 'Hofte', knae: 'Knæ', ankel: 'Ankel/fod',
+}
+
+export const SIDE_NAME: Record<Side, string> = { left: 'Venstre', right: 'Højre', both: 'Begge' }
+const ARM = ['skulder', 'albue', 'haandled']
+const LEG = ['hofte', 'knae', 'ankel']
+export const PAIRED = [...ARM, ...LEG]
+// Exercises that work one arm or leg at a time
+const UNILATERAL: Record<string, 'arm' | 'leg'> = {
+  'One-Arm_Dumbbell_Row': 'arm', Single_Leg_Glute_Bridge: 'leg', Triceps_Stretch: 'arm',
+  Standing_Hip_Flexors: 'leg', Shoulder_Stretch: 'arm',
 }
 
 // Joints each exercise loads noticeably. General guidance, not a medical assessment.
@@ -101,7 +113,28 @@ const loads = (id: string, injuries: string[]) => stressOf(id).filter((j) => inj
 const LIGHTER: Record<string, string> = {
   Pushups: 'Incline_Push-Up', 'Push-Up_Wide': 'Incline_Push-Up', 'Decline_Push-Up': 'Incline_Push-Up',
 }
-const joints = (js: string[]) => js.map((j) => INJURY_NAME[j].toLowerCase()).join(', ')
+let sidesOf: Record<string, Side> = {}
+const joints = (js: string[]) =>
+  js.map((j) => {
+    const side = sidesOf[j]
+    return (side && side !== 'both' ? SIDE_NAME[side].toLowerCase() + ' ' : '') + INJURY_NAME[j].toLowerCase()
+  }).join(', ')
+
+// For one-arm or one-leg exercises: if every sore joint is on the same side, train
+// the healthy side normally and only adjust the sore side
+function oneSided(id: string, p: Profile, severe: string[]): Planned['light'] | null {
+  const limb = UNILATERAL[id]
+  const ache = loads(id, p.injuries)
+  if (!limb || !ache.length) return null
+  const sides = new Set(ache.map((j) => ((limb === 'arm' ? ARM : LEG).includes(j) ? p.sides?.[j] ?? 'both' : 'both')))
+  if (sides.size !== 1 || sides.has('both')) return null
+  const sore = [...sides][0] as 'left' | 'right'
+  const ok = sore === 'left' ? 'højre' : 'venstre'
+  const part = limb === 'arm' ? 'arm' : 'ben'
+  return ache.some((j) => severe.includes(j))
+    ? `Kun ${ok} ${part}: spring ${SIDE_NAME[sore].toLowerCase()} side over (${joints(ache)}).`
+    : `${SIDE_NAME[sore]} ${part}: let belastning (${joints(ache)}). ${ok[0].toUpperCase() + ok.slice(1)} ${part}: normal.`
+}
 
 function dose(id: string, base: string, p: Profile): string {
   if (/^\d+(-\d+)? sek/.test(base)) return HOLD[p.level]
@@ -116,6 +149,7 @@ export function resolveDay(group: GroupId, p: Profile | null): DayPlan {
   if (!p) return { strength: base.strength, stretch: base.stretch, sets: 3, rest: null, changes: [] }
 
   const changes: string[] = []
+  sidesOf = p.sides ?? {}
   const mild = p.mild ?? []
   const severe = p.injuries.filter((j) => !mild.includes(j))
   const used = new Set<string>()
@@ -124,6 +158,13 @@ export function resolveDay(group: GroupId, p: Profile | null): DayPlan {
     let id = item.id
     const taken = (x: string) => used.has(x) || base.strength.some((b) => b.id === x)
     if (p.level === 'beginner' && EASIER[id] && !taken(EASIER[id])) id = EASIER[id]
+    const side = oneSided(id, p, severe)
+    if (side) {
+      changes.push(`${EXERCISES[id].nameDa}: ${side}`)
+      used.add(id)
+      strength.push({ id, dose: dose(id, item.dose, p), light: side })
+      continue
+    }
     const hurt = loads(id, severe)
     if (hurt.length) {
       const sub = (SUBS[id] ?? []).find((s) => !loads(s, severe).length && !used.has(s) && !base.strength.some((b) => b.id === s))
@@ -150,7 +191,7 @@ export function resolveDay(group: GroupId, p: Profile | null): DayPlan {
       } else {
         changes.push(`${EXERCISES[id].nameDa}: let belastning (${joints(ache)})`)
       }
-      light = `Let belastning for ${joints(ache)}. Stop hvis det gør ondt.`
+      if (ache.length) light = `Let belastning for ${joints(ache)}. Stop hvis det gør ondt.`
     }
     if (used.has(id)) continue // never list the same exercise twice
     used.add(id)
@@ -159,11 +200,17 @@ export function resolveDay(group: GroupId, p: Profile | null): DayPlan {
     strength.push({ id, dose: d, ...(light ? { light } : {}) })
   }
   // Stretching is light, so only areas that always hurt remove a stretch
-  const stretch = base.stretch.filter((s) => {
+  const stretch: Planned[] = []
+  for (const s of base.stretch) {
+    const side = oneSided(s.id, p, severe)
+    if (side) {
+      stretch.push({ ...s, light: side })
+      continue
+    }
     const hurt = loads(s.id, severe)
     if (hurt.length) changes.push(`${EXERCISES[s.id].nameDa} sprunget over (${joints(hurt)})`)
-    return !hurt.length
-  })
+    else stretch.push(s)
+  }
   return { strength, stretch, sets: SETS[p.level], rest: REST[p.goal], changes }
 }
 
