@@ -88,3 +88,4 @@ input[type='checkbox'] { width: 24px; height: 24px; accent-color: var(--accent);
 .note ul { margin: 6px 0; padding-left: 18px; }
 .light { color: #f3dc8b; font-size: 0.8rem; }
 .severity { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 0.85rem; color: var(--muted); }
+.figure .box { fill: #2f333b; stroke: #454a55; stroke-width: 0.8; }

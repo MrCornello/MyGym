@@ -8,7 +8,8 @@ type Pose = {
   e1: P; h1: P; e2: P; h2: P
   k1: P; f1: P; k2: P; f2: P
 }
-type Anim = { view: 'side' | 'front'; a: Pose; b: Pose; dumbbells?: boolean; period?: number }
+// box: a bench or step drawn under the figure, as [x, y, width, height]
+type Anim = { view: 'side' | 'front'; a: Pose; b: Pose; dumbbells?: boolean; period?: number; box?: [number, number, number, number] }
 
 const shift = (p: Pose, dx: number, dy: number, keepFeet = false): Pose => {
   const out = {} as Pose
@@ -76,6 +77,11 @@ const lungeDown: Pose = {
 
 const ANIMS: Record<string, Anim> = {
   pushup: { view: 'side', a: pushUp, b: pushDown },
+  inclinePushup: {
+    view: 'side', box: [12, 62, 24, 27],
+    a: { head: [26, 36], neck: [32, 40], hip: [55, 60], e1: [30, 51], h1: [28, 62], e2: [30, 51], h2: [28, 62], k1: [72, 74], f1: [88, 88], k2: [72, 74], f2: [88, 88] },
+    b: { head: [23, 52], neck: [30, 55], hip: [54, 69], e1: [40, 54], h1: [28, 62], e2: [40, 54], h2: [28, 62], k1: [71, 78], f1: [88, 88], k2: [71, 78], f2: [88, 88] },
+  },
   row: { view: 'side', dumbbells: true, a: bent, b: both(bent, [47, 32], [46, 44]) },
   shrug: { view: 'front', dumbbells: true, a: F, b: { ...F, neck: [50, 23], head: [50, 14], e1: [38, 36], h1: [37, 48], e2: [62, 36], h2: [63, 48] } },
   superman: {
@@ -193,6 +199,7 @@ export function Figure({ animation, size = 160, at }: { animation: string; size?
   return (
     <svg viewBox="0 0 100 96" width={size} height={size * 0.96} className="figure" role="img" aria-label="Teknikanimation">
       <line x1="0" y1="89.5" x2="100" y2="89.5" className="floor" />
+      {anim.box && <rect x={anim.box[0]} y={anim.box[1]} width={anim.box[2]} height={anim.box[3]} rx="1.5" className="box" />}
       {line(sh2, p.e2, back)}{line(p.e2, p.h2, back)}
       {line(hp2, p.k2, back)}{line(p.k2, p.f2, back)}
       {front && line(sh1, sh2, 'limb')}
