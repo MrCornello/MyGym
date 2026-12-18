@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // Stick-figure technique animations. Each pose lists joint points in a 100x100 box
 // (y grows downward, floor at y=88). 'front' poses get shoulder/hip width added.
-type P = [number, number]
-type Pose = {
+export type P = [number, number]
+export type Pose = {
   head: P; neck: P; hip: P
   e1: P; h1: P; e2: P; h2: P
   k1: P; f1: P; k2: P; f2: P
 }
 // box: a bench or step drawn under the figure, as [x, y, width, height]
-type Anim = { view: 'side' | 'front'; a: Pose; b: Pose; dumbbells?: boolean; period?: number; box?: [number, number, number, number] }
+export type Anim = { view: 'side' | 'front'; a: Pose; b: Pose; dumbbells?: boolean; period?: number; box?: [number, number, number, number] }
 
 const shift = (p: Pose, dx: number, dy: number, keepFeet = false): Pose => {
   const out = {} as Pose
@@ -75,7 +75,7 @@ const lungeDown: Pose = {
   k1: [34, 70], f1: [34, 88], k2: [56, 86], f2: [72, 86],
 }
 
-const ANIMS: Record<string, Anim> = {
+export const ANIMS: Record<string, Anim> = {
   pushup: { view: 'side', a: pushUp, b: pushDown },
   inclinePushup: {
     view: 'side', box: [12, 62, 24, 27],
@@ -167,11 +167,44 @@ const ANIMS: Record<string, Anim> = {
   kneesChest: { view: 'side', period: 4000, a: lying, b: { ...lying, k1: [42, 70], f1: [54, 74], k2: [42, 70], f2: [54, 74], e1: [34, 80], h1: [44, 76], e2: [34, 80], h2: [44, 76] } },
 }
 
-const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+export const lerp = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 
 export const ANIMATION_NAMES = Object.keys(ANIMS)
 
+export function posePoints(anim: Anim, t: number): Pose {
+  const p = {} as Pose
+  for (const k of Object.keys(anim.a) as (keyof Pose)[]) p[k] = lerp(anim.a[k], anim.b[k], t)
+  return p
+}
+export const easedT = (now: number, anim: Anim) => (1 - Math.cos((now / (anim.period ?? 2400)) * 2 * Math.PI)) / 2
+
+// 3D figure, drawn by one shared WebGL engine (loaded on demand). Falls back to the flat figure.
 export function Figure({ animation, size = 160, at }: { animation: string; size?: number; at?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const [flat, setFlat] = useState(false)
+  useEffect(() => {
+    let unregister: (() => void) | undefined
+    let dead = false
+    import('./figure3d')
+      .then((m) => {
+        if (dead || !ref.current) return
+        unregister = m.register(ref.current, ANIMS[animation] ?? ANIMS.overhead, at)
+      })
+      .catch(() => setFlat(true))
+    return () => {
+      dead = true
+      unregister?.()
+    }
+  }, [animation, at])
+  if (flat) return <StickFigure animation={animation} size={size} at={at} />
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  return (
+    <canvas ref={ref} width={Math.round(size * dpr)} height={Math.round(size * 0.96 * dpr)}
+      style={{ width: size, height: size * 0.96 }} className="figure" role="img" aria-label="Teknikanimation" />
+  )
+}
+
+export function StickFigure({ animation, size = 160, at }: { animation: string; size?: number; at?: number }) {
   const anim = ANIMS[animation] ?? ANIMS.overhead
   const [t, setT] = useState(at ?? 0)
   useEffect(() => {
