@@ -25,6 +25,7 @@ export function ProfileForm({ initial, onSave, onCancel }: {
   const [height, setHeight] = useState(String(initial?.heightCm ?? ''))
   const [weight, setWeight] = useState(String(initial?.weightKg ?? ''))
   const [injuries, setInjuries] = useState<string[]>(initial?.injuries ?? [])
+  const [mild, setMild] = useState<string[]>(initial?.mild ?? [])
 
   const h = Number(height.replace(',', '.'))
   const w = Number(weight.replace(',', '.'))
@@ -34,7 +35,7 @@ export function ProfileForm({ initial, onSave, onCancel }: {
     const log = initial?.weightLog ?? []
     const last = log[log.length - 1]
     onSave({
-      level, goal, build, heightCm: h, weightKg: w, injuries,
+      level, goal, build, heightCm: h, weightKg: w, injuries, mild: mild.filter((m) => injuries.includes(m)),
       weightLog: last?.kg === w ? log : [...log, { date: Date.now(), kg: w }],
     })
   }
@@ -76,8 +77,18 @@ export function ProfileForm({ initial, onSave, onCancel }: {
             </button>
           ))}
         </div>
+        {injuries.map((k) => (
+          <div key={k} className="severity">
+            <span>{INJURY_NAME[k]} gør ondt:</span>
+            <div className="seg">
+              <button type="button" className={mild.includes(k) ? 'on' : ''} onClick={() => setMild([...mild.filter((x) => x !== k), k])}>Kun ved tung belastning</button>
+              <button type="button" className={!mild.includes(k) ? 'on' : ''} onClick={() => setMild(mild.filter((x) => x !== k))}>Altid</button>
+            </div>
+          </div>
+        ))}
         <p className="muted small">
-          Øvelser der belaster området, bliver skiftet til en skånsom variant eller sprunget over.
+          "Kun ved tung belastning": øvelsen beholdes med let vægt eller en lettere variant.
+          "Altid": øvelser der belaster området, bliver skiftet til en skånsom variant eller sprunget over.
           Det er en tommelfingerregel, ikke en vurdering af din skade: følg din fysioterapeuts råd.
         </p>
       </section>
@@ -105,7 +116,9 @@ export function ProfileSummary({ profile: p, onEdit }: { profile: Profile; onEdi
         </p>
       )}
       <p className="muted small">
-        Skader: {p.injuries.length ? p.injuries.map((i) => INJURY_NAME[i]).join(', ') : 'ingen'}
+        Skader: {p.injuries.length
+          ? p.injuries.map((i) => INJURY_NAME[i] + ((p.mild ?? []).includes(i) ? ' (kun tung belastning)' : '')).join(', ')
+          : 'ingen'}
       </p>
       <button className="link" onClick={onEdit}>Rediger profil</button>
     </div>

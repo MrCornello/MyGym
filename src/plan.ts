@@ -10,6 +10,7 @@ export type Profile = {
   weightKg: number
   build: Build
   injuries: string[]
+  mild?: string[] // injuries that only hurt under heavy load
   weightLog: { date: number; kg: number }[]
 }
 
@@ -90,7 +91,16 @@ export type DayPlan = {
   changes: string[] // human-readable list of what was swapped or skipped
 }
 
-const loads = (id: string, injuries: string[]) => (STRESS[id] ?? []).filter((j) => injuries.includes(j))
+// Holding dumbbells also loads the wrists
+const stressOf = (id: string) => {
+  const s = STRESS[id] ?? []
+  return EXERCISES[id]?.equipment === 'dumbbell' && !s.includes('haandled') ? [...s, 'haandled'] : s
+}
+const loads = (id: string, injuries: string[]) => stressOf(id).filter((j) => injuries.includes(j))
+// Lighter variants used when an area only hurts under heavy load
+const LIGHTER: Record<string, string> = {
+  Pushups: 'Incline_Push-Up', 'Push-Up_Wide': 'Incline_Push-Up', 'Decline_Push-Up': 'Incline_Push-Up',
+}
 const joints = (js: string[]) => js.map((j) => INJURY_NAME[j].toLowerCase()).join(', ')
 
 function dose(id: string, base: string, p: Profile): string {
@@ -106,14 +116,17 @@ export function resolveDay(group: GroupId, p: Profile | null): DayPlan {
   if (!p) return { strength: base.strength, stretch: base.stretch, sets: 3, rest: null, changes: [] }
 
   const changes: string[] = []
+  const mild = p.mild ?? []
+  const severe = p.injuries.filter((j) => !mild.includes(j))
   const used = new Set<string>()
   const strength: Planned[] = []
   for (const item of base.strength) {
     let id = item.id
-    if (p.level === 'beginner' && EASIER[id]) id = EASIER[id]
-    const hurt = loads(id, p.injuries)
+    const taken = (x: string) => used.has(x) || base.strength.some((b) => b.id === x)
+    if (p.level === 'beginner' && EASIER[id] && !taken(EASIER[id])) id = EASIER[id]
+    const hurt = loads(id, severe)
     if (hurt.length) {
-      const sub = (SUBS[id] ?? []).find((s) => !loads(s, p.injuries).length && !used.has(s) && !base.strength.some((b) => b.id === s))
+      const sub = (SUBS[id] ?? []).find((s) => !loads(s, severe).length && !used.has(s) && !base.strength.some((b) => b.id === s))
       if (sub) {
         changes.push(`${EXERCISES[id].nameDa} → ${EXERCISES[sub].nameDa} (${joints(hurt)})`)
         id = sub
@@ -122,11 +135,32 @@ export function resolveDay(group: GroupId, p: Profile | null): DayPlan {
         continue
       }
     }
+    let ache = loads(id, p.injuries)
+    let light: string | undefined
+    if (ache.length) {
+      // Only hurts under heavy load: keep the exercise, but lighter
+      // Prefer a lighter variant, else a gentler substitute, else keep it with light load
+      // (only when the movement itself loads the area, not just the grip on a dumbbell)
+      const direct = (STRESS[id] ?? []).some((j) => p.injuries.includes(j))
+      const lighter = direct ? [LIGHTER[id], ...(SUBS[id] ?? [])].find((x) => x && !taken(x) && !loads(x, severe).length) : undefined
+      if (lighter) {
+        changes.push(`${EXERCISES[id].nameDa} → ${EXERCISES[lighter].nameDa}, lettere (${joints(ache)})`)
+        id = lighter
+        ache = loads(id, p.injuries)
+      } else {
+        changes.push(`${EXERCISES[id].nameDa}: let belastning (${joints(ache)})`)
+      }
+      light = `Let belastning for ${joints(ache)}. Stop hvis det gør ondt.`
+    }
+    if (used.has(id)) continue // never list the same exercise twice
     used.add(id)
-    strength.push({ id, dose: dose(id, id === item.id ? item.dose : EXERCISES[id].dose, p) })
+    let d = dose(id, id === item.id ? item.dose : EXERCISES[id].dose, p)
+    if (light && EXERCISES[id].equipment === 'dumbbell' && /^\d/.test(d)) d = d.replace(/^[\d-]+/, '15-20')
+    strength.push({ id, dose: d, ...(light ? { light } : {}) })
   }
+  // Stretching is light, so only areas that always hurt remove a stretch
   const stretch = base.stretch.filter((s) => {
-    const hurt = loads(s.id, p.injuries)
+    const hurt = loads(s.id, severe)
     if (hurt.length) changes.push(`${EXERCISES[s.id].nameDa} sprunget over (${joints(hurt)})`)
     return !hurt.length
   })

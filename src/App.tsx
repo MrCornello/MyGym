@@ -141,7 +141,7 @@ function Changes({ list }: { list: string[] }) {
   if (!list.length) return null
   return (
     <div className="note">
-      <strong>Tilpasset dine skader:</strong>
+      <strong>Tilpasset dine skader og ømme områder:</strong>
       <ul>{list.map((c) => <li key={c}>{c}</li>)}</ul>
       Stop ved smerte, og få en fysioterapeut til at vurdere, hvad du må.
     </div>
@@ -171,6 +171,7 @@ function ExerciseHead({ p, open, onToggle }: { p: Planned; open: boolean; onTogg
         <h4>{e.nameDa}</h4>
         <p className="muted small">{e.name}{e.equipment === 'dumbbell' ? ' · håndvægte' : ''}</p>
         <p className="dose">{p.dose}</p>
+        {p.light && <p className="light">{p.light}</p>}
         <button className="link" onClick={onToggle}>{open ? 'Skjul teknik' : 'Vis teknik og muskler'}</button>
       </div>
     </div>

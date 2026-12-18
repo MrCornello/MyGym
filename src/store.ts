@@ -15,7 +15,7 @@ export type Exercise = {
   id: string; name: string; nameDa: string; animation: string; dose: string; equipment: string; level: string
   primary: string[]; secondary: string[]; instructions: string[]; note?: string
 }
-export type Planned = { id: string; dose: string }
+export type Planned = { id: string; dose: string; light?: string }
 export const EXERCISES = data.exercises as Record<string, Exercise>
 export const PLAN = data.groups as Record<GroupId, { strength: Planned[]; stretch: Planned[] }>
 
