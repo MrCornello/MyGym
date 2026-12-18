@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import data from './data/exercises.json'
 
-export type GroupId = 'bryst' | 'ryg' | 'ben' | 'skuldre' | 'arme' | 'core'
-export const GROUPS: GroupId[] = ['bryst', 'ryg', 'ben', 'skuldre', 'arme', 'core']
-export const GROUP_NAME: Record<GroupId, string> = {
+export type GroupId = 'bryst-triceps' | 'ryg-biceps' | 'skuldre-ben'
+export const GROUPS: GroupId[] = ['bryst-triceps', 'ryg-biceps', 'skuldre-ben']
+const NAMES: Record<string, string> = {
+  'bryst-triceps': 'Bryst & triceps', 'ryg-biceps': 'Ryg & biceps', 'skuldre-ben': 'Skuldre & ben',
+  // Day names from the first version, kept so old history still reads well
   bryst: 'Bryst', ryg: 'Ryg', ben: 'Ben', skuldre: 'Skuldre', arme: 'Arme', core: 'Core',
 }
+export const GROUP_NAME = new Proxy(NAMES, { get: (t, k: string) => t[k] ?? k }) as Record<string, string>
 
 export type Exercise = {
   id: string; name: string; nameDa: string; animation: string; equipment: string; level: string
@@ -24,7 +27,7 @@ export type Active = {
   warmupDone: string[]
   log: Record<string, SetLog[]>
 }
-export type Completed = { group: GroupId; startedAt: number; finishedAt: number; log: Record<string, SetLog[]> }
+export type Completed = { group: string; startedAt: number; finishedAt: number; log: Record<string, SetLog[]> }
 export type State = { nextGroup: number; active: Active | null; history: Completed[] }
 
 const KEY = 'mygym-v1'
@@ -33,7 +36,12 @@ const empty: State = { nextGroup: 0, active: null, history: [] }
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? { ...empty, ...JSON.parse(raw) } : empty
+    if (!raw) return empty
+    const s: State = { ...empty, ...JSON.parse(raw) }
+    // Drop data from an older day plan that no longer exists
+    if (!(s.nextGroup >= 0 && s.nextGroup < GROUPS.length)) s.nextGroup = 0
+    if (s.active && !GROUPS.includes(s.active.group)) s.active = null
+    return s
   } catch {
     return empty
   }

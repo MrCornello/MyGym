@@ -1,10 +1,10 @@
 # MyGym
 
-Træningsapp (PWA) til iPhone: én muskelgruppe om dagen, med opvarmning i form af udstrækning først.
+Træningsapp (PWA) til iPhone med tre træningsdage på skift og opvarmning i form af udstrækning først.
 
-- 6 muskelgrupper i fast rækkefølge: bryst, ryg, ben, skuldre, arme, core. Næste gruppe kommer automatisk efter hver gennemført træning.
-- Opvarmning: 3 udstrækninger for dagens muskelgruppe skal markeres som udført, før træningen kan starte.
-- 4 øvelser pr. gruppe med kropsvægt eller håndvægte, 3 sæt hver, med log af gentagelser og kg.
+- Tre dage i fast rækkefølge: bryst & triceps → ryg & biceps → skuldre & ben. Næste dag kommer automatisk efter hver gennemført træning.
+- Opvarmning: 3 udstrækninger for dagens muskler skal markeres som udført, før træningen kan starte.
+- 5 øvelser pr. dag (3 for den store muskel, 2 for den lille) plus 1 core-øvelse til sidst, med kropsvægt eller håndvægte, 3 sæt hver, med log af gentagelser og kg.
 - Animerede teknikfigurer, trin-for-trin instruktioner og muskelkort for hver øvelse.
 - Streak: dage i træk med en gennemført træning.
 - En træning i gang gemmes og kan genoptages, hvis appen lukkes.
