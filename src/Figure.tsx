@@ -126,6 +126,17 @@ const ANIMS: Record<string, Anim> = {
   },
   // Stretches
   chestOpen: { view: 'front', a: arms(F, [44, 30], [50, 32], [56, 30], [50, 32]), b: arms(F, [29, 29], [17, 30], [71, 29], [83, 30]) },
+  bridge: {
+    view: 'side',
+    a: { ...lying, e1: [34, 87], h1: [44, 88], e2: [34, 87], h2: [44, 88] },
+    b: { ...lying, hip: [50, 75], e1: [34, 87], h1: [44, 88], e2: [34, 87], h2: [44, 88], k1: [66, 68], f1: [75, 88], k2: [66, 68], f2: [75, 88] },
+  },
+  floorPress: {
+    view: 'side', dumbbells: true,
+    a: { ...lying, e1: [36, 86], h1: [36, 76], e2: [36, 86], h2: [36, 76] },
+    b: { ...lying, e1: [30, 74], h1: [30, 62], e2: [30, 74], h2: [30, 62] },
+  },
+  squeeze: { view: 'front', period: 3000, a: arms(F, [36, 38], [48, 32], [64, 38], [52, 32]), b: arms(F, [38, 38], [49, 32], [62, 38], [51, 32]) },
   bicepsStretch: { view: 'side', period: 4000, a: both(S, [55, 38], [59, 50]), b: both(S, [57, 37], [66, 46]) },
   elbowsBack: { view: 'side', period: 4000, a: both(S, [56, 40], [52, 50]), b: both(S, [61, 38], [53, 50]) },
   crossArm: { view: 'front', period: 4000, a: arms(F, [50, 34], [62, 32], [62, 42], [54, 35]), b: arms(F, [52, 33], [65, 31], [63, 41], [57, 34]) },

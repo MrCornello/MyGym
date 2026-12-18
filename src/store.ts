@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import data from './data/exercises.json'
+import type { Profile } from './plan'
 
 export type GroupId = 'bryst-triceps' | 'ryg-biceps' | 'skuldre-ben'
 export const GROUPS: GroupId[] = ['bryst-triceps', 'ryg-biceps', 'skuldre-ben']
@@ -11,27 +12,30 @@ const NAMES: Record<string, string> = {
 export const GROUP_NAME = new Proxy(NAMES, { get: (t, k: string) => t[k] ?? k }) as Record<string, string>
 
 export type Exercise = {
-  id: string; name: string; nameDa: string; animation: string; equipment: string; level: string
+  id: string; name: string; nameDa: string; animation: string; dose: string; equipment: string; level: string
   primary: string[]; secondary: string[]; instructions: string[]; note?: string
 }
 export type Planned = { id: string; dose: string }
 export const EXERCISES = data.exercises as Record<string, Exercise>
 export const PLAN = data.groups as Record<GroupId, { strength: Planned[]; stretch: Planned[] }>
 
-export const SETS_PER_EXERCISE = 3
 export type SetLog = { reps: string; weight: string; done: boolean }
 export type Active = {
   group: GroupId
   startedAt: number
   phase: 'warmup' | 'workout'
   warmupDone: string[]
+  strength: Planned[]
+  stretch: Planned[]
+  rest: string | null
+  changes: string[]
   log: Record<string, SetLog[]>
 }
 export type Completed = { group: string; startedAt: number; finishedAt: number; log: Record<string, SetLog[]> }
-export type State = { nextGroup: number; active: Active | null; history: Completed[] }
+export type State = { nextGroup: number; active: Active | null; history: Completed[]; profile: Profile | null }
 
 const KEY = 'mygym-v1'
-const empty: State = { nextGroup: 0, active: null, history: [] }
+const empty: State = { nextGroup: 0, active: null, history: [], profile: null }
 
 function load(): State {
   try {
@@ -40,7 +44,7 @@ function load(): State {
     const s: State = { ...empty, ...JSON.parse(raw) }
     // Drop data from an older day plan that no longer exists
     if (!(s.nextGroup >= 0 && s.nextGroup < GROUPS.length)) s.nextGroup = 0
-    if (s.active && !GROUPS.includes(s.active.group)) s.active = null
+    if (s.active && (!GROUPS.includes(s.active.group) || !s.active.strength)) s.active = null
     return s
   } catch {
     return empty
@@ -57,14 +61,6 @@ export function useStore() {
     navigator.storage?.persist?.().catch(() => {})
   }, [])
   return [state, setState] as const
-}
-
-export function newActive(group: GroupId): Active {
-  const log: Record<string, SetLog[]> = {}
-  for (const p of PLAN[group].strength) {
-    log[p.id] = Array.from({ length: SETS_PER_EXERCISE }, () => ({ reps: '', weight: '', done: false }))
-  }
-  return { group, startedAt: Date.now(), phase: 'warmup', warmupDone: [], log }
 }
 
 const dayKey = (ms: number) => {

@@ -1,21 +1,27 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { Figure } from './Figure'
 import { MuscleMap } from './MuscleMap'
+import { ProfileForm, ProfileSummary } from './ProfileForm'
+import { newActive, resolveDay, type Profile } from './plan'
 import {
-  EXERCISES, GROUPS, GROUP_NAME, PLAN, holdSeconds, newActive, streak, trainedToday, useStore,
+  EXERCISES, GROUPS, GROUP_NAME, holdSeconds, streak, trainedToday, useStore,
   type Active, type Planned, type SetLog,
 } from './store'
+
+const ProfileCtx = createContext<Profile | null>(null)
 
 export default function App() {
   const [state, setState] = useStore()
   const { active } = state
-  const [screen, setScreen] = useState<'home' | 'session'>(active ? 'session' : 'home')
+  const [screen, setScreen] = useState<'home' | 'session' | 'profile'>(
+    active ? 'session' : state.profile ? 'home' : 'profile',
+  )
 
   const update = (fn: (a: Active) => Active) =>
     setState((s) => (s.active ? { ...s, active: fn(s.active) } : s))
 
   const start = () => {
-    if (!state.active) setState((s) => ({ ...s, active: newActive(GROUPS[s.nextGroup]) }))
+    if (!state.active) setState((s) => ({ ...s, active: newActive(GROUPS[s.nextGroup], s.profile) }))
     setScreen('session')
   }
   const cancel = () => {
@@ -28,6 +34,7 @@ export default function App() {
       if (!s.active) return s
       const idx = GROUPS.indexOf(s.active.group)
       return {
+        ...s,
         nextGroup: (idx + 1) % GROUPS.length,
         active: null,
         history: [...s.history, { group: s.active.group, startedAt: s.active.startedAt, finishedAt: Date.now(), log: s.active.log }],
@@ -36,17 +43,31 @@ export default function App() {
     setScreen('home')
   }
 
-  if (screen === 'session' && active) {
-    return active.phase === 'warmup'
+  let view
+  if (screen === 'profile') {
+    view = (
+      <ProfileForm
+        initial={state.profile}
+        onSave={(profile) => { setState((s) => ({ ...s, profile })); setScreen('home') }}
+        onCancel={() => setScreen('home')}
+      />
+    )
+  } else if (screen === 'session' && active) {
+    view = active.phase === 'warmup'
       ? <Warmup active={active} update={update} onCancel={cancel} onHome={() => setScreen('home')} />
       : <Workout active={active} update={update} onFinish={finish} onCancel={cancel} onHome={() => setScreen('home')} />
+  } else {
+    view = <Home state={state} onStart={start} onProfile={() => setScreen('profile')} />
   }
-  return <Home state={state} onStart={start} />
+  return <ProfileCtx.Provider value={state.profile}>{view}</ProfileCtx.Provider>
 }
 
-function Home({ state, onStart }: { state: ReturnType<typeof useStore>[0]; onStart: () => void }) {
+function Home({ state, onStart, onProfile }: {
+  state: ReturnType<typeof useStore>[0]; onStart: () => void; onProfile: () => void
+}) {
   const next = GROUPS[state.nextGroup]
   const group = state.active?.group ?? next
+  const day = state.active ?? resolveDay(group, state.profile)
   const s = streak(state.history)
   return (
     <main>
@@ -59,11 +80,20 @@ function Home({ state, onStart }: { state: ReturnType<typeof useStore>[0]; onSta
         <p className="muted">{state.active ? 'I gang' : trainedToday(state.history) ? 'Næste træning' : 'Dagens træning'}</p>
         <h2>{GROUP_NAME[group]}</h2>
         <p className="muted">
-          {PLAN[group].stretch.length} udstrækninger · {PLAN[group].strength.length} øvelser
+          {day.stretch.length} udstrækninger · {day.strength.length} øvelser
+          {state.profile && ` · ${setsText(day)}`}
         </p>
+        <Changes list={day.changes} />
         <button className="primary big" onClick={onStart}>
           {state.active ? 'Fortsæt træning' : 'Start opvarmning'}
         </button>
+      </section>
+
+      <section>
+        <h3>Profil</h3>
+        {state.profile
+          ? <ProfileSummary profile={state.profile} onEdit={onProfile} />
+          : <button className="ghost" onClick={onProfile}>Opret profil: niveau, mål, krop og skader</button>}
       </section>
 
       <section>
@@ -102,15 +132,32 @@ function Home({ state, onStart }: { state: ReturnType<typeof useStore>[0]; onSta
   )
 }
 
+function setsText(day: { rest: string | null; sets?: number; log?: Record<string, SetLog[]> }) {
+  const sets = day.sets ?? (day.log ? Object.values(day.log)[0]?.length : undefined) ?? 3
+  return day.rest ? `${sets} sæt · pause ${day.rest}` : `${sets} sæt`
+}
+
+function Changes({ list }: { list: string[] }) {
+  if (!list.length) return null
+  return (
+    <div className="note">
+      <strong>Tilpasset dine skader:</strong>
+      <ul>{list.map((c) => <li key={c}>{c}</li>)}</ul>
+      Stop ved smerte, og få en fysioterapeut til at vurdere, hvad du må.
+    </div>
+  )
+}
+
 function Details({ id }: { id: string }) {
   const e = EXERCISES[id]
+  const profile = useContext(ProfileCtx)
   return (
     <div className="details">
       {e.note && <p className="note">{e.note}</p>}
       <ol className="steps">
         {e.instructions.map((s, i) => <li key={i}>{s}</li>)}
       </ol>
-      <MuscleMap primary={e.primary} secondary={e.secondary} />
+      <MuscleMap primary={e.primary} secondary={e.secondary} profile={profile} />
     </div>
   )
 }
@@ -146,7 +193,7 @@ function Warmup({ active, update, onCancel, onHome }: {
   active: Active; update: (fn: (a: Active) => Active) => void; onCancel: () => void; onHome: () => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
-  const items = PLAN[active.group].stretch
+  const items = active.stretch
   const allDone = items.every((p) => active.warmupDone.includes(p.id))
   const toggle = (id: string) =>
     update((a) => ({
@@ -160,6 +207,7 @@ function Warmup({ active, update, onCancel, onHome }: {
         <h1>Opvarmning · {GROUP_NAME[active.group]}</h1>
       </header>
       <p className="muted">Stræk roligt uden at give smerte. Markér hver udstrækning, når den er udført.</p>
+      <Changes list={active.changes} />
       {items.map((p) => {
         const done = active.warmupDone.includes(p.id)
         const sec = holdSeconds(p.dose)
@@ -198,7 +246,7 @@ function Workout({ active, update, onFinish, onCancel, onHome }: {
   active: Active; update: (fn: (a: Active) => Active) => void; onFinish: () => void; onCancel: () => void; onHome: () => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
-  const items = PLAN[active.group].strength
+  const items = active.strength
   const setField = (id: string, i: number, patch: Partial<SetLog>) =>
     update((a) => ({ ...a, log: { ...a.log, [id]: a.log[id].map((s, j) => (j === i ? { ...s, ...patch } : s)) } }))
   const all = Object.values(active.log).flat()
@@ -222,6 +270,7 @@ function Workout({ active, update, onFinish, onCancel, onHome }: {
         return (
           <section key={p.id} className="card">
             <ExerciseHead p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} />
+            {active.rest && <p className="muted small">Pause mellem sæt: {active.rest}</p>}
             {open === p.id && <Details id={p.id} />}
             <table className="sets">
               <thead>

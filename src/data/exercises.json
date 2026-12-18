@@ -1,10 +1,136 @@
 {
  "exercises": {
+  "Butt_Lift_Bridge": {
+   "id": "Butt_Lift_Bridge",
+   "name": "Butt Lift (Bridge)",
+   "nameDa": "Hoftehævning",
+   "animation": "bridge",
+   "dose": "12-15",
+   "equipment": "body only",
+   "level": "beginner",
+   "primary": [
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings"
+   ],
+   "instructions": [
+    "Lie flat on the floor on your back with the hands by your side and your knees bent. Your feet should be placed around shoulder width. This will be your starting position.",
+    "Pushing mainly with your heels, lift your hips off the floor while keeping your back straight. Breathe out as you perform this part of the motion and hold at the top for a second.",
+    "Slowly go back to the starting position as you breathe in."
+   ]
+  },
+  "Single_Leg_Glute_Bridge": {
+   "id": "Single_Leg_Glute_Bridge",
+   "name": "Single Leg Glute Bridge",
+   "nameDa": "Etbens hoftehævning",
+   "animation": "bridge",
+   "dose": "8-12 pr. ben",
+   "equipment": "body only",
+   "level": "beginner",
+   "primary": [
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings"
+   ],
+   "instructions": [
+    "Lay on the floor with your feet flat and knees bent.",
+    "Raise one leg off of the ground, pulling the knee to your chest. This will be your starting position.",
+    "Execute the movement by driving through the heel, extending your hip upward and raising your glutes off of the ground.",
+    "Extend as far as possible, pause and then return to the starting position."
+   ]
+  },
+  "Dumbbell_Shrug": {
+   "id": "Dumbbell_Shrug",
+   "name": "Dumbbell Shrug",
+   "nameDa": "Skulderløft med håndvægte",
+   "animation": "shrug",
+   "dose": "10-15",
+   "equipment": "dumbbell",
+   "level": "beginner",
+   "primary": [
+    "traps"
+   ],
+   "secondary": [],
+   "instructions": [
+    "Stand erect with a dumbbell on each hand (palms facing your torso), arms extended on the sides.",
+    "Lift the dumbbells by elevating the shoulders as high as possible while you exhale. Hold the contraction at the top for a second. Tip: The arms should remain extended at all times. Refrain from using the biceps to help lift the dumbbells. Only the shoulders should be moving up and down.",
+    "Lower the dumbbells back to the original position.",
+    "Repeat for the recommended amount of repetitions."
+   ]
+  },
+  "Incline_Push-Up": {
+   "id": "Incline_Push-Up",
+   "name": "Incline Push-Up",
+   "nameDa": "Skrå armstrækninger (hænder højt)",
+   "animation": "pushup",
+   "dose": "10-15",
+   "equipment": "body only",
+   "level": "beginner",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "shoulders",
+    "triceps"
+   ],
+   "instructions": [
+    "Stand facing bench or sturdy elevated platform. Place hands on edge of bench or platform, slightly wider than shoulder width.",
+    "Position forefoot back from bench or platform with arms and body straight. Arms should be perpendicular to body. Keeping body straight, lower chest to edge of box or platform by bending arms.",
+    "Push body up until arms are extended. Repeat."
+   ]
+  },
+  "Dumbbell_Floor_Press": {
+   "id": "Dumbbell_Floor_Press",
+   "name": "Dumbbell Floor Press",
+   "nameDa": "Gulvpres med håndvægte",
+   "animation": "floorPress",
+   "dose": "8-12",
+   "equipment": "dumbbell",
+   "level": "intermediate",
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [
+    "chest",
+    "shoulders"
+   ],
+   "instructions": [
+    "Lay on the floor holding dumbbells in your hands. Your knees can be bent. Begin with the weights fully extended above you.",
+    "Lower the weights until your upper arm comes in contact with the floor. You can tuck your elbows to emphasize triceps size and strength, or to focus on your chest angle your arms to the side.",
+    "Pause at the bottom, and then bring the weight together at the top by extending through the elbows."
+   ]
+  },
+  "Isometric_Chest_Squeezes": {
+   "id": "Isometric_Chest_Squeezes",
+   "name": "Isometric Chest Squeezes",
+   "nameDa": "Isometrisk brystpres",
+   "animation": "squeeze",
+   "dose": "5 x 10 sek",
+   "equipment": "body only",
+   "level": "beginner",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "shoulders",
+    "triceps"
+   ],
+   "instructions": [
+    "While either seating or standing, bend your arms at a 90-degree angle and place the palms of your hands together in front of your chest. Tip: Your hands should be open with the palms together and fingers facing forward (perpendicular to your torso).",
+    "Push both hands against each other as you contract your chest. Start with slow tension and increase slowly. Keep breathing normally as you execute this contraction.",
+    "Hold for the recommended number of seconds.",
+    "Now release the tension slowly.",
+    "Rest for the recommended amount of time and repeat."
+   ]
+  },
   "Pushups": {
    "id": "Pushups",
    "name": "Pushups",
    "nameDa": "Armstrækninger",
    "animation": "pushup",
+   "dose": "8-15",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -27,6 +153,7 @@
    "name": "Push-Up Wide",
    "nameDa": "Brede armstrækninger",
    "animation": "pushup",
+   "dose": "8-12",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -49,6 +176,7 @@
    "name": "Decline Push-Up",
    "nameDa": "Armstrækninger med fødder højt",
    "animation": "pushup",
+   "dose": "6-12",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -70,6 +198,7 @@
    "name": "Bench Dips",
    "nameDa": "Dips på bænk/stol",
    "animation": "dip",
+   "dose": "8-15",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -91,6 +220,7 @@
    "name": "Standing Dumbbell Triceps Extension",
    "nameDa": "Tricepsekstension over hovedet",
    "animation": "tricepsExt",
+   "dose": "10-12",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -110,6 +240,7 @@
    "name": "Plank",
    "nameDa": "Planke",
    "animation": "plank",
+   "dose": "30-60 sek",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -126,6 +257,7 @@
    "name": "Dynamic Chest Stretch",
    "nameDa": "Dynamisk brystudstrækning",
    "animation": "chestOpen",
+   "dose": "10 gange",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -144,6 +276,7 @@
    "name": "Elbows Back",
    "nameDa": "Albuer tilbage",
    "animation": "elbowsBack",
+   "dose": "30 sek",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -163,6 +296,7 @@
    "name": "Triceps Stretch",
    "nameDa": "Tricepsstræk",
    "animation": "tricepsStretch",
+   "dose": "30 sek pr. side",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -180,6 +314,7 @@
    "name": "Bent Over Two-Dumbbell Row",
    "nameDa": "Foroverbøjet roning",
    "animation": "row",
+   "dose": "8-12",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -202,6 +337,7 @@
    "name": "One-Arm Dumbbell Row",
    "nameDa": "Etarms roning",
    "animation": "row",
+   "dose": "8-12 pr. arm",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -227,6 +363,7 @@
    "name": "Superman",
    "nameDa": "Superman",
    "animation": "superman",
+   "dose": "8-12",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -248,6 +385,7 @@
    "name": "Dumbbell Bicep Curl",
    "nameDa": "Bicepscurl",
    "animation": "curl",
+   "dose": "8-12",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -268,6 +406,7 @@
    "name": "Hammer Curls",
    "nameDa": "Hammercurl",
    "animation": "curl",
+   "dose": "8-12",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -287,6 +426,7 @@
    "name": "Dead Bug",
    "nameDa": "Dead bug",
    "animation": "deadbug",
+   "dose": "8-10 pr. side",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -308,6 +448,7 @@
    "name": "Cat Stretch",
    "nameDa": "Kat-stræk",
    "animation": "cat",
+   "dose": "10 gange",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -328,6 +469,7 @@
    "name": "Upper Back Stretch",
    "nameDa": "Øvre ryg-stræk",
    "animation": "reachForward",
+   "dose": "30 sek",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -345,6 +487,7 @@
    "name": "Standing Biceps Stretch",
    "nameDa": "Stående bicepsstræk",
    "animation": "bicepsStretch",
+   "dose": "30 sek",
    "equipment": "other",
    "level": "beginner",
    "primary": [
@@ -364,6 +507,7 @@
    "name": "Bodyweight Squat",
    "nameDa": "Squat",
    "animation": "squat",
+   "dose": "12-20",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -384,6 +528,7 @@
    "name": "Dumbbell Lunges",
    "nameDa": "Udfald med håndvægte",
    "animation": "lunge",
+   "dose": "8-12 pr. ben",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -406,6 +551,7 @@
    "name": "Stiff-Legged Dumbbell Deadlift",
    "nameDa": "Stiv-benet dødløft",
    "animation": "hinge",
+   "dose": "8-12",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -428,6 +574,7 @@
    "name": "Standing Dumbbell Press",
    "nameDa": "Stående skulderpres",
    "animation": "press",
+   "dose": "8-12",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -447,6 +594,7 @@
    "name": "Side Lateral Raise",
    "nameDa": "Sideløft",
    "animation": "lateral",
+   "dose": "10-15",
    "equipment": "dumbbell",
    "level": "beginner",
    "primary": [
@@ -465,6 +613,7 @@
    "name": "Crunches",
    "nameDa": "Crunches",
    "animation": "crunch",
+   "dose": "12-20",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -485,6 +634,7 @@
    "name": "Arm Circles",
    "nameDa": "Armcirkler",
    "animation": "armCircles",
+   "dose": "20 sek hver vej",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -504,6 +654,7 @@
    "name": "Standing Hip Flexors",
    "nameDa": "Hoftebøjer-stræk",
    "animation": "lunge",
+   "dose": "30 sek pr. side",
    "equipment": "body only",
    "level": "beginner",
    "primary": [
@@ -520,6 +671,7 @@
    "name": "Seated Floor Hamstring Stretch",
    "nameDa": "Siddende baglårsstræk",
    "animation": "hamstring",
+   "dose": "30 sek",
    "equipment": "body only",
    "level": "beginner",
    "primary": [

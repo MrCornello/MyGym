@@ -78,3 +78,11 @@ input[type='checkbox'] { width: 24px; height: 24px; accent-color: var(--accent);
 .body3d.loading { display: grid; place-items: center; color: var(--muted); font-size: 0.85rem; }
 .body3d canvas { display: block; }
 .center { text-align: center; }
+.seg, .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button, .chips button { background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; border-radius: 10px; }
+.seg button.on, .chips button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chips button.on { border-color: var(--danger); color: var(--danger); }
+.fields { display: flex; gap: 10px; }
+.fields label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.fields input { width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 10px; font: inherit; font-size: 16px; }
+.note ul { margin: 6px 0; padding-left: 18px; }

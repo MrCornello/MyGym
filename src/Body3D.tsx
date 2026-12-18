@@ -118,7 +118,19 @@ function buildFigure(primary: string[], secondary: string[]) {
   return g
 }
 
-export default function Body3D({ primary, secondary }: { primary: string[]; secondary: string[] }) {
+type Shape = { heightCm: number; weightKg: number; build: 'slim' | 'medium' | 'broad' } | null
+
+// Body proportions from height, weight and build (1 = the default figure, about 178 cm and 72 kg)
+function proportions(shape: Shape) {
+  if (!shape) return { tall: 1, wide: 1 }
+  const tall = Math.min(1.2, Math.max(0.8, shape.heightCm / 178))
+  const bmi = shape.weightKg / (shape.heightCm / 100) ** 2
+  const build = { slim: 0.94, medium: 1, broad: 1.07 }[shape.build]
+  const wide = Math.min(1.3, Math.max(0.85, Math.sqrt(bmi / 22.5))) * build
+  return { tall, wide }
+}
+
+export default function Body3D({ primary, secondary, shape }: { primary: string[]; secondary: string[]; shape: Shape }) {
   const box = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
 
@@ -150,6 +162,10 @@ export default function Body3D({ primary, secondary }: { primary: string[]; seco
     scene.add(rim)
 
     const figure = buildFigure(primary, secondary)
+    const { tall, wide } = proportions(shape)
+    figure.scale.set(wide, tall, wide)
+    figure.position.y *= tall
+    camera.position.z = 4 * Math.max(1, tall)
     scene.add(figure)
 
     // Drag to rotate; slow auto-rotate when idle
@@ -199,7 +215,7 @@ export default function Body3D({ primary, secondary }: { primary: string[]; seco
       renderer.dispose()
       canvas.remove()
     }
-  }, [primary, secondary])
+  }, [primary, secondary, shape?.heightCm, shape?.weightKg, shape?.build])
 
   if (failed) return <p className="muted small">3D kan ikke vises på denne enhed.</p>
   return <div ref={box} className="body3d" aria-label="3D-model af kroppen. Træk for at dreje." role="img" />
