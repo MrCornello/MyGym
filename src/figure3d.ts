@@ -165,9 +165,9 @@ function draw(f: Fig, t: number) {
     parts.box.position.set(0, (88 - by - bh / 2) * K, -(bx + bw / 2 - 50) * K)
   }
 
-  // Camera a little off-axis for a 3D look
-  const a = side ? 0.42 : 0.35
-  const dir = side ? new THREE.Vector3(Math.cos(a), 0.28, Math.sin(a)) : new THREE.Vector3(Math.sin(a), 0.28, Math.cos(a))
+  // Camera nearly straight on, so figures stand upright; a slight side angle keeps both limbs visible
+  const a = side ? 0.12 : 0
+  const dir = side ? new THREE.Vector3(Math.cos(a), 0.1, Math.sin(a)) : new THREE.Vector3(Math.sin(a), 0.1, Math.cos(a))
   const { c, dist } = centerOf(anim)
   camera.position.copy(c).addScaledVector(dir.normalize(), dist)
   camera.aspect = f.canvas.width / f.canvas.height
